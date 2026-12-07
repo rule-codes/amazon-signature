@@ -1,0 +1,10 @@
+# .github/metadata.yaml
+description: "Amazon's Signature Version 4 for Swift: a request's canonical form, the text to sign, the signing key and the signature."
+topics:
+  - standards
+  - amazon
+  - signature
+homepage: "https://rule.codes"
+readme:
+  family: E
+layer: standards
