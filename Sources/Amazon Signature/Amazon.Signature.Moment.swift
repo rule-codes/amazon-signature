@@ -1,10 +1,7 @@
 extension Amazon.Signature {
-    /// The moment a request is signed, in UTC.
     public struct Moment: Sendable, Equatable {
-        /// Year, month, day, hour, minute and second.
         public let parts: [Int]
 
-        /// The moment `seconds` after the start of 1970.
         public init(seconds: Int) {
             let days = seconds >= 0 ? seconds / 86_400 : (seconds - 86_399) / 86_400
             let rest = seconds - days * 86_400
@@ -26,17 +23,14 @@ extension Amazon.Signature.Moment {
         return String(repeating: "0", count: max(0, count - text.count)) + text
     }
 
-    /// The day, as a scope names it: `20130524`.
     public var date: String {
         Self.digits(parts[0], 4) + Self.digits(parts[1], 2) + Self.digits(parts[2], 2)
     }
 
-    /// The moment, as the `x-amz-date` of a request states it: `20130524T000000Z`.
     public var stamp: String {
         date + "T" + Self.digits(parts[3], 2) + Self.digits(parts[4], 2) + Self.digits(parts[5], 2) + "Z"
     }
 
-    /// The moment, as a policy's expiration states it: `2013-05-24T00:00:00Z`.
     public var extended: String {
         Self.digits(parts[0], 4) + "-" + Self.digits(parts[1], 2) + "-" + Self.digits(parts[2], 2) + "T" + Self.digits(parts[3], 2) + ":"
             + Self.digits(parts[4], 2) + ":" + Self.digits(parts[5], 2) + "Z"
