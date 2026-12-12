@@ -1,0 +1,75 @@
+#if (os(macOS) || os(Linux)) && !DEBUG
+    import Amazon_Signature
+    import Benchmark
+    import Testing
+
+    extension Allocations {
+        static let credential = Amazon.Signature.Credential(id: "AKIAIOSFODNN7EXAMPLE", secret: "wJalrXUtnFEMI/K7MDENG/bPxRfiCYEXAMPLEKEY")
+        static let moment = Amazon.Signature.Moment(seconds: 1_369_353_600)
+        static let scope = Amazon.Signature.Scope(date: "20130524", region: "us-east-1", service: "s3")
+        static let request = Amazon.Signature.Request(
+            method: "GET",
+            path: "/test.txt",
+            headers: [
+                .init("Host", "examplebucket.s3.amazonaws.com"), .init("Range", "bytes=0-9"),
+                .init("x-amz-content-sha256", Amazon.Signature.empty), .init("x-amz-date", "20130524T000000Z"),
+            ]
+        )
+        static let canonical = Amazon.Signature.canonical(request)
+        static let key = Amazon.Signature.key(of: credential, for: scope)
+        static let text = Amazon.Signature.text(for: canonical, at: moment, in: scope)
+
+        @Test
+        func `Amazon.Signature.Moment.init(seconds:) keeps its parts`() {
+            Self.record("Amazon.Signature.Moment.init(seconds:)", expected: 1) { Benchmark.consume(Amazon.Signature.Moment(seconds: 1_369_353_600)) }
+        }
+
+        @Test
+        func `Amazon.Signature.Request.signed builds the sorted names and their text`() {
+            Self.record("Amazon.Signature.Request.signed", expected: 1) { Benchmark.consume(Self.request.signed) }
+        }
+
+        @Test
+        func `Amazon.Signature.digest(_:) hashes bytes into a hexadecimal string`() {
+            Self.record("Amazon.Signature.digest(_:)", expected: 1) { Benchmark.consume(Amazon.Signature.digest([1, 2, 3])) }
+        }
+
+        @Test
+        func `Amazon.Signature.canonical(_:) builds each line of the canonical request`() {
+            Self.record("Amazon.Signature.canonical(_:)", expected: 1) { Benchmark.consume(Amazon.Signature.canonical(Self.request)) }
+        }
+
+        @Test
+        func `Amazon.Signature.text(for:at:in:) hashes the canonical request`() {
+            Self.record("Amazon.Signature.text(for:at:in:)", expected: 1) {
+                Benchmark.consume(Amazon.Signature.text(for: Self.canonical, at: Self.moment, in: Self.scope))
+            }
+        }
+
+        @Test
+        func `Amazon.Signature.key(of:for:) runs four keyed hashes`() {
+            Self.record("Amazon.Signature.key(of:for:)", expected: 1) { Benchmark.consume(Amazon.Signature.key(of: Self.credential, for: Self.scope)) }
+        }
+
+        @Test
+        func `Amazon.Signature.code(of:key:) runs one keyed hash`() {
+            Self.record("Amazon.Signature.code(of:key:)", expected: 1) { Benchmark.consume(Amazon.Signature.code(of: Self.text, key: Self.key)) }
+        }
+
+        @Test
+        func `Amazon.Signature.code(of:at:region:service:credential:) signs a request`() {
+            Self.record("Amazon.Signature.code(of:at:region:service:credential:)", expected: 1) {
+                Benchmark.consume(Amazon.Signature.code(of: Self.request, at: Self.moment, region: "us-east-1", service: "s3", credential: Self.credential))
+            }
+        }
+
+        @Test
+        func `Amazon.Signature.authorization(of:at:region:service:credential:) signs a request and writes its header`() {
+            Self.record("Amazon.Signature.authorization(of:at:region:service:credential:)", expected: 1) {
+                Benchmark.consume(
+                    Amazon.Signature.authorization(of: Self.request, at: Self.moment, region: "us-east-1", service: "s3", credential: Self.credential)
+                )
+            }
+        }
+    }
+#endif

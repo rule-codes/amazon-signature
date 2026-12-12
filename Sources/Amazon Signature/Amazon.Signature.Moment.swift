@@ -18,21 +18,60 @@ extension Amazon.Signature {
 }
 
 extension Amazon.Signature.Moment {
-    static func digits(_ value: Int, _ count: Int) -> String {
-        let text = String(value)
-        return String(repeating: "0", count: max(0, count - text.count)) + text
+    static func append(_ value: Int, width: Int, to text: inout String) {
+        let magnitude = value.magnitude
+        var power: UInt = 1
+        var count = value < 0 ? 2 : 1
+        while magnitude / power >= 10 {
+            power *= 10
+            count += 1
+        }
+        for _ in 0..<max(0, width - count) { text.unicodeScalars.append("0") }
+        if value < 0 { text.unicodeScalars.append("-") }
+        while power > 0 {
+            text.unicodeScalars.append(Unicode.Scalar(UInt8(0x30 + magnitude / power % 10)))
+            power /= 10
+        }
     }
 
     public var date: String {
-        Self.digits(parts[0], 4) + Self.digits(parts[1], 2) + Self.digits(parts[2], 2)
+        var text = ""
+        text.reserveCapacity(8)
+        Self.append(parts[0], width: 4, to: &text)
+        Self.append(parts[1], width: 2, to: &text)
+        Self.append(parts[2], width: 2, to: &text)
+        return text
     }
 
     public var stamp: String {
-        date + "T" + Self.digits(parts[3], 2) + Self.digits(parts[4], 2) + Self.digits(parts[5], 2) + "Z"
+        var text = ""
+        text.reserveCapacity(16)
+        Self.append(parts[0], width: 4, to: &text)
+        Self.append(parts[1], width: 2, to: &text)
+        Self.append(parts[2], width: 2, to: &text)
+        text.unicodeScalars.append("T")
+        Self.append(parts[3], width: 2, to: &text)
+        Self.append(parts[4], width: 2, to: &text)
+        Self.append(parts[5], width: 2, to: &text)
+        text.unicodeScalars.append("Z")
+        return text
     }
 
     public var extended: String {
-        Self.digits(parts[0], 4) + "-" + Self.digits(parts[1], 2) + "-" + Self.digits(parts[2], 2) + "T" + Self.digits(parts[3], 2) + ":"
-            + Self.digits(parts[4], 2) + ":" + Self.digits(parts[5], 2) + "Z"
+        var text = ""
+        text.reserveCapacity(20)
+        Self.append(parts[0], width: 4, to: &text)
+        text.unicodeScalars.append("-")
+        Self.append(parts[1], width: 2, to: &text)
+        text.unicodeScalars.append("-")
+        Self.append(parts[2], width: 2, to: &text)
+        text.unicodeScalars.append("T")
+        Self.append(parts[3], width: 2, to: &text)
+        text.unicodeScalars.append(":")
+        Self.append(parts[4], width: 2, to: &text)
+        text.unicodeScalars.append(":")
+        Self.append(parts[5], width: 2, to: &text)
+        text.unicodeScalars.append("Z")
+        return text
     }
 }

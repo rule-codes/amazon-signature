@@ -18,6 +18,8 @@ extension Amazon.Signature {
 
 extension Amazon.Signature.Request {
     public var signed: String {
-        headers.map { $0.name.lowercased() }.sorted().joined(separator: ";")
+        var names: [String] = headers.map { $0.name.lowercased() }
+        names.sort()
+        return names.joined(separator: ";")
     }
 }

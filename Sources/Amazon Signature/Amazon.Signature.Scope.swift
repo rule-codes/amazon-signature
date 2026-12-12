@@ -14,6 +14,14 @@ extension Amazon.Signature {
 
 extension Amazon.Signature.Scope {
     public var path: String {
-        "\(date)/\(region)/\(service)/aws4_request"
+        var text = ""
+        text.reserveCapacity(date.utf8.count + region.utf8.count + service.utf8.count + 15)
+        text += date
+        text += "/"
+        text += region
+        text += "/"
+        text += service
+        text += "/aws4_request"
+        return text
     }
 }

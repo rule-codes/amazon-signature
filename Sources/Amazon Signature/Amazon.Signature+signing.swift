@@ -10,11 +10,13 @@ extension Amazon.Signature {
         NIST.FIPS.`180`.`4`.SHA256.digest(bytes.map { Byte($0) }).hex
     }
 
-    static func hex(_ byte: UInt8, upper: Bool) -> String {
-        let digits: [Character] = Array(upper ? "0123456789ABCDEF" : "0123456789abcdef")
-        let high: Character = digits[Int(byte >> 4)]
-        let low: Character = digits[Int(byte & 15)]
-        return String([high, low])
+    static func append(hex byte: UInt8, upper: Bool, to text: inout String) {
+        text.unicodeScalars.append(digit(byte >> 4, upper: upper))
+        text.unicodeScalars.append(digit(byte & 15, upper: upper))
+    }
+
+    static func digit(_ value: UInt8, upper: Bool) -> Unicode.Scalar {
+        Unicode.Scalar(value < 10 ? 0x30 + value : (upper ? 0x37 : 0x57) + value)
     }
 
     public static func escaped(_ text: String, slash: Bool) -> String {
@@ -28,8 +30,8 @@ extension Amazon.Signature {
                 result += "/"
 
             default:
-                result += "%"
-                result += hex(byte, upper: true)
+                result.unicodeScalars.append("%")
+                append(hex: byte, upper: true, to: &result)
             }
         }
         return result
@@ -67,7 +69,8 @@ extension Amazon.Signature {
     public static func code(of text: String, key: [UInt8]) -> String {
         let code: [UInt8] = IETF.RFC.`2104`.HMAC(.sha256).code(for: Array(text.utf8), key: key)
         var result = ""
-        for byte in code { result += hex(byte, upper: false) }
+        result.reserveCapacity(code.count * 2)
+        for byte in code { append(hex: byte, upper: false, to: &result) }
         return result
     }
 
