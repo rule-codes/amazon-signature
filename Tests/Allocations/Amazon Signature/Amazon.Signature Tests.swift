@@ -26,46 +26,46 @@
 
         @Test
         func `Amazon.Signature.Request.signed builds the sorted names and their text`() {
-            Self.record("Amazon.Signature.Request.signed", expected: 1) { Benchmark.consume(Self.request.signed) }
+            Self.record("Amazon.Signature.Request.signed", expected: 4) { Benchmark.consume(Self.request.signed) }
         }
 
         @Test
         func `Amazon.Signature.digest(_:) hashes bytes into a hexadecimal string`() {
-            Self.record("Amazon.Signature.digest(_:)", expected: 1) { Benchmark.consume(Amazon.Signature.digest([1, 2, 3])) }
+            Self.record("Amazon.Signature.digest(_:)", expected: 2) { Benchmark.consume(Amazon.Signature.digest([1, 2, 3])) }
         }
 
         @Test
         func `Amazon.Signature.canonical(_:) builds each line of the canonical request`() {
-            Self.record("Amazon.Signature.canonical(_:)", expected: 1) { Benchmark.consume(Amazon.Signature.canonical(Self.request)) }
+            Self.record("Amazon.Signature.canonical(_:)", expected: 7) { Benchmark.consume(Amazon.Signature.canonical(Self.request)) }
         }
 
         @Test
         func `Amazon.Signature.text(for:at:in:) hashes the canonical request`() {
-            Self.record("Amazon.Signature.text(for:at:in:)", expected: 1) {
+            Self.record("Amazon.Signature.text(for:at:in:)", expected: 9) {
                 Benchmark.consume(Amazon.Signature.text(for: Self.canonical, at: Self.moment, in: Self.scope))
             }
         }
 
         @Test
         func `Amazon.Signature.key(of:for:) runs four keyed hashes`() {
-            Self.record("Amazon.Signature.key(of:for:)", expected: 1) { Benchmark.consume(Amazon.Signature.key(of: Self.credential, for: Self.scope)) }
+            Self.record("Amazon.Signature.key(of:for:)", expected: 52) { Benchmark.consume(Amazon.Signature.key(of: Self.credential, for: Self.scope)) }
         }
 
         @Test
         func `Amazon.Signature.code(of:key:) runs one keyed hash`() {
-            Self.record("Amazon.Signature.code(of:key:)", expected: 1) { Benchmark.consume(Amazon.Signature.code(of: Self.text, key: Self.key)) }
+            Self.record("Amazon.Signature.code(of:key:)", expected: 14) { Benchmark.consume(Amazon.Signature.code(of: Self.text, key: Self.key)) }
         }
 
         @Test
         func `Amazon.Signature.code(of:at:region:service:credential:) signs a request`() {
-            Self.record("Amazon.Signature.code(of:at:region:service:credential:)", expected: 1) {
+            Self.record("Amazon.Signature.code(of:at:region:service:credential:)", expected: 82) {
                 Benchmark.consume(Amazon.Signature.code(of: Self.request, at: Self.moment, region: "us-east-1", service: "s3", credential: Self.credential))
             }
         }
 
         @Test
         func `Amazon.Signature.authorization(of:at:region:service:credential:) signs a request and writes its header`() {
-            Self.record("Amazon.Signature.authorization(of:at:region:service:credential:)", expected: 1) {
+            Self.record("Amazon.Signature.authorization(of:at:region:service:credential:)", expected: 90) {
                 Benchmark.consume(
                     Amazon.Signature.authorization(of: Self.request, at: Self.moment, region: "us-east-1", service: "s3", credential: Self.credential)
                 )
