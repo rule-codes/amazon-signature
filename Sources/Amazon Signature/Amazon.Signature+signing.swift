@@ -40,17 +40,46 @@ extension Amazon.Signature {
     public static func canonical(_ request: Request) -> String {
         var query: [Pair] = request.query.map { Pair(escaped($0.name, slash: false), escaped($0.value, slash: false)) }
         query.sort { $0.name == $1.name ? $0.value < $1.value : $0.name < $1.name }
-        let parameters: [String] = query.map { $0.name + "=" + $0.value }
         var headers: [Pair] = request.headers.map { header in
-            let words: [Substring] = header.value.split(separator: " ", omittingEmptySubsequences: true)
-            return Pair(header.name.lowercased(), words.joined(separator: " "))
+            Pair(header.name.lowercased(), header.value)
         }
         headers.sort { $0.name < $1.name }
-        let lines: [String] = headers.map { $0.name + ":" + $0.value + "\n" }
-        let parts: [String] = [
-            request.method, escaped(request.path, slash: true), parameters.joined(separator: "&"), lines.joined(), request.signed, request.payload,
-        ]
-        return parts.joined(separator: "\n")
+        var result = ""
+        result.reserveCapacity(
+            request.method.utf8.count + request.path.utf8.count * 3 + request.payload.utf8.count
+                + query.reduce(0) { $0 + $1.name.utf8.count + $1.value.utf8.count + 2 }
+                + headers.reduce(0) { $0 + $1.name.utf8.count * 2 + $1.value.utf8.count + 3 } + 8
+        )
+        result += request.method
+        result += "\n"
+        result += escaped(request.path, slash: true)
+        result += "\n"
+        for (index, pair) in query.enumerated() {
+            if index > 0 { result += "&" }
+            result += pair.name
+            result += "="
+            result += pair.value
+        }
+        result += "\n"
+        for header in headers {
+            result += header.name
+            result += ":"
+            var first = true
+            for word in header.value.split(separator: " ", omittingEmptySubsequences: true) {
+                if !first { result += " " }
+                result += word
+                first = false
+            }
+            result += "\n"
+        }
+        result += "\n"
+        for (index, header) in headers.enumerated() {
+            if index > 0 { result += ";" }
+            result += header.name
+        }
+        result += "\n"
+        result += request.payload
+        return result
     }
 
     public static func text(for canonical: String, at moment: Moment, in scope: Scope) -> String {
