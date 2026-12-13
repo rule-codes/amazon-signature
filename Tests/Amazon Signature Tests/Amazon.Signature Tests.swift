@@ -4,7 +4,7 @@ import Testing
 @Suite
 struct `Amazon.Signature Tests` {
     static let credential = Amazon.Signature.Credential(id: "AKIAIOSFODNN7EXAMPLE", secret: "wJalrXUtnFEMI/K7MDENG/bPxRfiCYEXAMPLEKEY")
-    static let moment = Amazon.Signature.Moment(seconds: 1_369_353_600)
+    static let moment = Amazon.Signature.Moment(epoch: .seconds(1_369_353_600))
     static let host = Amazon.Signature.Pair("Host", "examplebucket.s3.amazonaws.com")
     static let date = Amazon.Signature.Pair("x-amz-date", "20130524T000000Z")
     static let payload = Amazon.Signature.Pair("x-amz-content-sha256", Amazon.Signature.empty)
@@ -16,8 +16,8 @@ struct `Amazon.Signature Tests` {
     @Test
     func `a moment is written as a stamp, a day and a policy's expiration`() {
         #expect(Self.moment.stamp == "20130524T000000Z" && Self.moment.date == "20130524")
-        #expect(Amazon.Signature.Moment(seconds: 1_796_666_399).extended == "2026-12-07T17:59:59Z")
-        #expect(Amazon.Signature.Moment(seconds: 951_782_400).stamp == "20000229T000000Z")
+        #expect(Amazon.Signature.Moment(epoch: .seconds(1_796_666_399)).extended == "2026-12-07T17:59:59Z")
+        #expect(Amazon.Signature.Moment(epoch: .seconds(951_782_400)).stamp == "20000229T000000Z")
     }
 
     @Test
@@ -46,7 +46,7 @@ struct `Amazon.Signature Tests` {
 
     @Test
     func `a path keeps its slashes and escapes the rest; a query escapes every reserved byte`() {
-        #expect(Amazon.Signature.escaped("/films/a film, (4-5).mp4", slash: true) == "/films/a%20film%2C%20%284-5%29.mp4")
-        #expect(Amazon.Signature.escaped("a/b~c_d.e é", slash: false) == "a%2Fb~c_d.e%20%C3%A9")
+        #expect(Amazon.Signature.escaped("/films/a film, (4-5).mp4", slash: .kept) == "/films/a%20film%2C%20%284-5%29.mp4")
+        #expect(Amazon.Signature.escaped("a/b~c_d.e é", slash: .escaped) == "a%2Fb~c_d.e%20%C3%A9")
     }
 }

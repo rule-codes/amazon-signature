@@ -2,7 +2,8 @@ extension Amazon.Signature {
     public struct Moment: Sendable, Equatable {
         public let parts: [Int]
 
-        public init(seconds: Int) {
+        public init(epoch: Swift.Duration) {
+            let seconds = Int(epoch.components.seconds)
             let days = seconds >= 0 ? seconds / 86_400 : (seconds - 86_399) / 86_400
             let rest = seconds - days * 86_400
             let shifted = days + 719_468
@@ -34,6 +35,8 @@ extension Amazon.Signature.Moment {
         }
     }
 
+    // swift-linter:disable:next raw concept
+    // REASON: Signature V4's date stamp, eight digits YYYYMMDD that the signature hashes, as `stamp` is its full form; the moment itself owns the date.
     public var date: String {
         var text = ""
         text.reserveCapacity(8)

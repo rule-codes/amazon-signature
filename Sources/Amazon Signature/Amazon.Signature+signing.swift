@@ -19,14 +19,14 @@ extension Amazon.Signature {
         Unicode.Scalar(value < 10 ? 0x30 + value : (upper ? 0x37 : 0x57) + value)
     }
 
-    public static func escaped(_ text: String, slash: Bool) -> String {
+    public static func escaped(_ text: String, slash: Slash) -> String {
         var result = ""
         for byte in text.utf8 {
             switch byte {
             case 0x41...0x5A, 0x61...0x7A, 0x30...0x39, 0x2D, 0x5F, 0x2E, 0x7E:
                 result.unicodeScalars.append(Unicode.Scalar(byte))
 
-            case 0x2F where slash:
+            case 0x2F where slash == .kept:
                 result += "/"
 
             default:
@@ -38,7 +38,7 @@ extension Amazon.Signature {
     }
 
     public static func canonical(_ request: Request) -> String {
-        var query: [Pair] = request.query.map { Pair(escaped($0.name, slash: false), escaped($0.value, slash: false)) }
+        var query: [Pair] = request.query.map { Pair(escaped($0.name, slash: .escaped), escaped($0.value, slash: .escaped)) }
         query.sort { $0.name == $1.name ? $0.value < $1.value : $0.name < $1.name }
         var headers: [Pair] = request.headers.map { header in
             Pair(header.name.lowercased(), header.value)
@@ -52,7 +52,7 @@ extension Amazon.Signature {
         )
         result += request.method
         result += "\n"
-        result += escaped(request.path, slash: true)
+        result += escaped(request.path, slash: .kept)
         result += "\n"
         for (index, pair) in query.enumerated() {
             if index > 0 { result += "&" }
@@ -89,7 +89,7 @@ extension Amazon.Signature {
     public static func key(of credential: Credential, for scope: Scope) -> [UInt8] {
         let code = IETF.RFC.`2104`.HMAC(.sha256)
         var key = Array(("AWS4" + credential.secret).utf8)
-        for part in [scope.date, scope.region, scope.service, "aws4_request"] {
+        for part in [scope.moment.date, scope.region, scope.service, "aws4_request"] {
             key = code.code(for: Array(part.utf8), key: key)
         }
         return key
@@ -104,12 +104,12 @@ extension Amazon.Signature {
     }
 
     public static func code(of request: Request, at moment: Moment, region: String, service: String, credential: Credential) -> String {
-        let scope = Scope(date: moment.date, region: region, service: service)
+        let scope = Scope(moment: moment, region: region, service: service)
         return code(of: text(for: canonical(request), at: moment, in: scope), key: key(of: credential, for: scope))
     }
 
     public static func authorization(of request: Request, at moment: Moment, region: String, service: String, credential: Credential) -> String {
-        let scope = Scope(date: moment.date, region: region, service: service)
+        let scope = Scope(moment: moment, region: region, service: service)
         let signature = code(of: request, at: moment, region: region, service: service, credential: credential)
         return "\(algorithm) Credential=\(credential.id)/\(scope.path), SignedHeaders=\(request.signed), Signature=\(signature)"
     }

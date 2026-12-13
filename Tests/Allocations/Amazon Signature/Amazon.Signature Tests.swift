@@ -5,8 +5,8 @@
 
     extension Allocations {
         static let credential = Amazon.Signature.Credential(id: "AKIAIOSFODNN7EXAMPLE", secret: "wJalrXUtnFEMI/K7MDENG/bPxRfiCYEXAMPLEKEY")
-        static let moment = Amazon.Signature.Moment(seconds: 1_369_353_600)
-        static let scope = Amazon.Signature.Scope(date: "20130524", region: "us-east-1", service: "s3")
+        static let moment = Amazon.Signature.Moment(epoch: .seconds(1_369_353_600))
+        static let scope = Amazon.Signature.Scope(moment: moment, region: "us-east-1", service: "s3")
         static let request = Amazon.Signature.Request(
             method: "GET",
             path: "/test.txt",
@@ -20,8 +20,8 @@
         static let text = Amazon.Signature.text(for: canonical, at: moment, in: scope)
 
         @Test
-        func `Amazon.Signature.Moment.init(seconds:) keeps its parts`() {
-            Self.record("Amazon.Signature.Moment.init(seconds:)", expected: 1) { Benchmark.consume(Amazon.Signature.Moment(seconds: 1_369_353_600)) }
+        func `Amazon.Signature.Moment.init(epoch:) keeps its parts`() {
+            Self.record("Amazon.Signature.Moment.init(epoch:)", expected: 1) { Benchmark.consume(Amazon.Signature.Moment(epoch: .seconds(1_369_353_600))) }
         }
 
         @Test
