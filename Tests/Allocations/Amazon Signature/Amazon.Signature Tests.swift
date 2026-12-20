@@ -71,5 +71,32 @@
                 )
             }
         }
+
+        @Test
+        func `Amazon.Signature.Moment.date writes the eight digits of the date`() {
+            Self.record("Amazon.Signature.Moment.date", expected: 0) { Benchmark.consume(Self.moment.date) }
+        }
+
+        @Test
+        func `Amazon.Signature.Moment.stamp writes the basic form of the moment`() {
+            Self.record("Amazon.Signature.Moment.stamp", expected: 1) { Benchmark.consume(Self.moment.stamp) }
+        }
+
+        @Test
+        func `Amazon.Signature.Moment.extended writes the extended form of the moment`() {
+            Self.record("Amazon.Signature.Moment.extended", expected: 1) { Benchmark.consume(Self.moment.extended) }
+        }
+
+        @Test
+        func `Amazon.Signature.Scope.init(moment:region:service:) keeps its parts`() {
+            Self.record("Amazon.Signature.Scope.init(moment:region:service:)", expected: 0) {
+                Benchmark.consume(Amazon.Signature.Scope(moment: Self.moment, region: "us-east-1", service: "s3"))
+            }
+        }
+
+        @Test
+        func `Amazon.Signature.Scope.path writes the credential scope`() {
+            Self.record("Amazon.Signature.Scope.path", expected: 1) { Benchmark.consume(Self.scope.path) }
+        }
     }
 #endif
