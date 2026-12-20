@@ -1,7 +1,7 @@
 import Byte
-import FIPS_180_4
-import FIPS_180_4_Digest
 import IETF_RFC_2104
+import NIST_FIPS_180_4
+import NIST_FIPS_180_4_Digest
 
 extension Amazon.Signature {
     public static let empty = "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
