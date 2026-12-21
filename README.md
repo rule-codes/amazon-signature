@@ -1,10 +1,36 @@
 # amazon-signature
 
-Use this package to sign a request the way Amazon's services, and the services that speak their protocol, expect it: Signature Version 4. It holds the canonical form of a request, the text to sign, the signing key and the signature; it sends nothing.
+Amazon's Signature Version 4 for Swift.
 
-## Laws
+Class: standard.
 
-- A request's canonical form sorts its query and its signed headers, escapes every byte of the path and query but letters, digits, `-`, `_`, `.` and `~`, and keeps the slashes of the path.
-- A signing key is derived from the secret for one day, one region and one service; a signature is the HMAC-SHA256 of a text under that key, in lowercase hexadecimal.
-- The moment a request is signed is given in seconds since 1970 and written in UTC.
-- Amazon's published examples for S3 get Amazon's published signatures.
+Licence: AGPL 3.0 only, or the [commercial licence](https://rule.codes/licence), from €1,000 a year.
+
+## Install
+
+- `.package(url: "https://github.com/rule-codes/amazon-signature", branch: "main")`
+- `.product(name: "Amazon Signature", package: "amazon-signature")`
+
+## Products
+
+- `Amazon Signature` (library)
+
+## Platforms
+
+- macOS 27
+- iOS 27
+- tvOS 27
+- watchOS 27
+- visionOS 27
+
+## Interface
+
+### Amazon_Signature
+
+- `Amazon.Signature` (enum)
+- `Amazon.Signature.Credential` (struct)
+- `Amazon.Signature.Moment` (struct)
+- `Amazon.Signature.Pair` (struct)
+- `Amazon.Signature.Request` (struct)
+- `Amazon.Signature.Scope` (struct)
+- `Amazon.Signature.Slash` (enum)
