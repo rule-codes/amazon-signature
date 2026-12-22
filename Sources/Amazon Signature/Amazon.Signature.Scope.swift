@@ -28,3 +28,5 @@ extension Amazon.Signature.Scope {
         return text
     }
 }
+
+extension Amazon.Signature.Scope: Swift.Hashable {}

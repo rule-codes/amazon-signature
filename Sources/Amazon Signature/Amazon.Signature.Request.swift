@@ -27,3 +27,5 @@ extension Amazon.Signature.Request {
         return names.joined(separator: ";")
     }
 }
+
+extension Amazon.Signature.Request: Swift.Hashable {}

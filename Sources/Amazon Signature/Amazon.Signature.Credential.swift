@@ -9,3 +9,5 @@ extension Amazon.Signature {
         }
     }
 }
+
+extension Amazon.Signature.Credential: Swift.Hashable {}

@@ -78,3 +78,5 @@ extension Amazon.Signature.Moment {
         return text
     }
 }
+
+extension Amazon.Signature.Moment: Swift.Hashable {}

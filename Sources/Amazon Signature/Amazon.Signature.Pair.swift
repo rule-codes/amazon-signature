@@ -10,3 +10,5 @@ extension Amazon.Signature {
         }
     }
 }
+
+extension Amazon.Signature.Pair: Swift.Hashable {}
