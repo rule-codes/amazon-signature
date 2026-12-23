@@ -109,7 +109,20 @@ extension Amazon.Signature {
 
     public static func authorization(of request: Request, at moment: Moment, region: String, service: String, credential: Credential) -> String {
         let scope = Scope(moment: moment, region: region, service: service)
+        let request = request.bearing(credential)
         let signature = code(of: request, at: moment, region: region, service: service, credential: credential)
         return "\(algorithm) Credential=\(credential.id)/\(scope.path), SignedHeaders=\(request.signed), Signature=\(signature)"
+    }
+
+    public static func query(lasting duration: Duration, in scope: Scope, credential: Credential) -> [Pair] {
+        var pairs: [Pair] = []
+        pairs.reserveCapacity(6)
+        pairs.append(Pair("X-Amz-Algorithm", algorithm))
+        pairs.append(Pair("X-Amz-Credential", credential.id + "/" + scope.path))
+        pairs.append(Pair("X-Amz-Date", scope.moment.stamp))
+        pairs.append(Pair("X-Amz-Expires", String(duration.components.seconds)))
+        if let token = credential.token { pairs.append(Pair("X-Amz-Security-Token", token)) }
+        pairs.append(Pair("X-Amz-SignedHeaders", "host"))
+        return pairs
     }
 }

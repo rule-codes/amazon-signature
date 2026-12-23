@@ -5,6 +5,7 @@
 
     extension Allocations {
         static let credential = Amazon.Signature.Credential(id: "AKIAIOSFODNN7EXAMPLE", secret: "wJalrXUtnFEMI/K7MDENG/bPxRfiCYEXAMPLEKEY")
+        static let temporary = Amazon.Signature.Credential(id: "AKIAIOSFODNN7EXAMPLE", secret: "wJalrXUtnFEMI/K7MDENG/bPxRfiCYEXAMPLEKEY", token: "token")
         static let moment = Amazon.Signature.Moment(epoch: .seconds(1_369_353_600))
         static let scope = Amazon.Signature.Scope(moment: moment, region: "us-east-1", service: "s3")
         static let request = Amazon.Signature.Request(
@@ -97,6 +98,18 @@
         @Test
         func `Amazon.Signature.Scope.path writes the credential scope`() {
             Self.record("Amazon.Signature.Scope.path", expected: 1) { Benchmark.consume(Self.scope.path) }
+        }
+
+        @Test
+        func `Amazon.Signature.Request.bearing(_:) adds a token's header`() {
+            Self.record("Amazon.Signature.Request.bearing(_:)", expected: 5) { Benchmark.consume(Self.request.bearing(Self.temporary)) }
+        }
+
+        @Test
+        func `Amazon.Signature.query(lasting:in:credential:) writes the parameters of a signed link`() {
+            Self.record("Amazon.Signature.query(lasting:in:credential:)", expected: 5) {
+                Benchmark.consume(Amazon.Signature.query(lasting: .seconds(86_400), in: Self.scope, credential: Self.temporary))
+            }
         }
     }
 #endif

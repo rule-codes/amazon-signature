@@ -6,4 +6,6 @@ extension Amazon {
 
 extension Amazon.Signature {
     public static let algorithm = "AWS4-HMAC-SHA256"
+
+    static let security = "x-amz-security-token"
 }

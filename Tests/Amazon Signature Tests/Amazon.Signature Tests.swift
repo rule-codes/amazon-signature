@@ -50,3 +50,78 @@ struct `Amazon.Signature Tests` {
         #expect(Amazon.Signature.escaped("a/b~c_d.e é", slash: .escaped) == "a%2Fb~c_d.e%20%C3%A9")
     }
 }
+
+extension `Amazon.Signature Tests` {
+    static let token = "6e86291e8372ff2a2260956d9b8aae1d763fbf315fa00fa31553b73ebf194267"
+    static let long =
+        "AQoDYXdzEPT//////////wEXAMPLEtc764bNrC9SAPBSM22wDOk4x4HIZ8j4FZTwdQWLWsKWHGBuFqwAeMicRXmxfpSPfIeoIYRqTflfKD8YUuwthAx7mSEI/qkPpKPi/"
+        + "kMcGdQrmGdeehM4IC1NtBmUpp2wUE8phUZampKsburEDy0KPkyQDYwT7WZ0wq5VSXDvp75YU9HFvlRd8Tx6q6fE8YQcHNVXAkiY9q6d+xo0rKwT38xVqr7ZD0u0iPPkUL64lIZbqBAz+"
+        + "scqKmlzm8FDrypNC9Yjc8fPOLn9FX9KSYvKTr4rvx3iSIlTJabIQwj2ICCR/oLxBA=="
+    static let vendor = Amazon.Signature.Moment(epoch: .seconds(1_440_938_160))
+    static let scope = Amazon.Signature.Scope(moment: vendor, region: "us-east-1", service: "service")
+
+    static func temporary(_ token: String) -> Amazon.Signature.Credential {
+        .init(id: "AKIDEXAMPLE", secret: "wJalrXUtnFEMI/K7MDENG+bPxRfiCYEXAMPLEKEY", token: token)
+    }
+
+    static func request(_ method: String, query: [Amazon.Signature.Pair] = [], dated: Bool = true) -> Amazon.Signature.Request {
+        let host = Amazon.Signature.Pair("Host", "example.amazonaws.com")
+        return .init(method: method, path: "/", query: query, headers: dated ? [host, .init("X-Amz-Date", "20150830T123600Z")] : [host])
+    }
+
+    @Test
+    func `Amazon's suite signs a token in a header as Amazon does`() {
+        for (method, token, signature) in [
+            ("GET", Self.token, "07ec1639c89043aa0e3e2de82b96708f198cceab042d4a97044c66dd9f74e7f8"),
+            ("POST", Self.long, "85d96828115b5dc0cfc3bd16ad9e210dd772bbebba041836c64533a82be05ead"),
+        ] {
+            let authorization = Amazon.Signature.authorization(
+                of: Self.request(method),
+                at: Self.vendor,
+                region: "us-east-1",
+                service: "service",
+                credential: Self.temporary(token)
+            )
+            #expect(authorization.hasSuffix("SignedHeaders=host;x-amz-date;x-amz-security-token, Signature=" + signature))
+        }
+    }
+
+    @Test
+    func `Amazon's suite signs a token in a query as Amazon does`() {
+        for (method, token, signature) in [
+            ("GET", Self.token, "7ff2b50b376cb4d151970630573d6291dc128cc5c2a12ffb237f73cc53f67b6c"),
+            ("POST", Self.long, "46c2e3c63c1dbe7d39f8ada16fe7f001c1f56c5791441565323677f96308871c"),
+        ] {
+            let credential = Self.temporary(token)
+            let query = Amazon.Signature.query(lasting: .seconds(3_600), in: Self.scope, credential: credential)
+            let request = Self.request(method, query: query, dated: false)
+            let code = Amazon.Signature.code(of: request, at: Self.vendor, region: "us-east-1", service: "service", credential: credential)
+            #expect(code == signature)
+        }
+    }
+
+    @Test
+    func `a request bears a credential's token once, and none without one`() {
+        let request = Self.request("GET")
+        #expect(request.bearing(Self.credential) == request)
+        let borne = request.bearing(Self.temporary("first")).bearing(Self.temporary("second"))
+        #expect(borne.signed == "host;x-amz-date;x-amz-security-token")
+        #expect(borne.headers.last?.value == "second")
+    }
+
+    @Test
+    func `neither a secret nor a token is written into a description`() {
+        let credential = Self.temporary("a-token")
+        let request = Self.request("GET").bearing(credential)
+        let query = Amazon.Signature.query(lasting: .seconds(60), in: Self.scope, credential: credential)
+        var written = ""
+        print(credential, request, query, to: &written)
+        written += String(reflecting: credential) + String(reflecting: request) + String(reflecting: query)
+        dump(credential, to: &written)
+        dump(request, to: &written)
+        dump(query, to: &written)
+        #expect(!written.contains("a-token"))
+        #expect(!written.contains("wJalrXUtnFEMI"))
+        #expect(written.contains("AKIDEXAMPLE") && written.contains("<redacted>"))
+    }
+}

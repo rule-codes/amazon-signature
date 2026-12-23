@@ -28,4 +28,13 @@ extension Amazon.Signature.Request {
     }
 }
 
+extension Amazon.Signature.Request {
+    public func bearing(_ credential: Amazon.Signature.Credential) -> Self {
+        guard let token = credential.token else { return self }
+        var kept = headers.filter { $0.name.lowercased() != Amazon.Signature.security }
+        kept.append(.init(Amazon.Signature.security, token))
+        return Self(method: method, path: path, query: query, headers: kept, payload: payload)
+    }
+}
+
 extension Amazon.Signature.Request: Swift.Hashable {}
