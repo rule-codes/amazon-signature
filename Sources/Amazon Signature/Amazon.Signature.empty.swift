@@ -1,12 +1,12 @@
 import Byte
 import IETF_RFC_2104
-import NIST_FIPS_180_4
+import NIST_FIPS_180
 
 extension Amazon.Signature {
     public static let empty = "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
 
     public static func digest(_ bytes: [UInt8]) -> String {
-        NIST.FIPS.`180-4`.SHA256.digest(bytes.map { Byte($0) }).hex
+        NIST.FIPS.`180`.SHA256.digest(bytes.map { Byte($0) }).hex
     }
 
     static func append(hex byte: UInt8, upper: Bool, to text: inout String) {
