@@ -30,6 +30,7 @@ Licence: AGPL 3.0 only, or the [commercial licence](https://rule.codes/licence),
 - `Amazon.Signature` (enum)
 - `Amazon.Signature.Credential` (struct)
 - `Amazon.Signature.Moment` (struct)
+- `Amazon.Signature.Path` (struct)
 - `Amazon.Signature.Pair` (struct)
 - `Amazon.Signature.Request` (struct)
 - `Amazon.Signature.Scope` (struct)

@@ -1,3 +1,5 @@
+import ISO_8601
+
 extension Amazon.Signature {
     public struct Scope: Sendable, Equatable {
         public let moment: Moment
@@ -12,11 +14,9 @@ extension Amazon.Signature {
     }
 }
 
-extension Amazon.Signature.Scope {
-    // swift-linter:disable:next raw concept
-    // REASON: Signature V4's credential scope, date/region/service/aws4_request: text the signature hashes, written with / on every platform, not a file's path.
-    public var path: String {
-        let date = moment.date
+extension Amazon.Signature.Scope: Swift.CustomStringConvertible {
+    public var description: String {
+        let date = moment.date.basic
         var text = ""
         text.reserveCapacity(date.utf8.count + region.utf8.count + service.utf8.count + 15)
         text += date

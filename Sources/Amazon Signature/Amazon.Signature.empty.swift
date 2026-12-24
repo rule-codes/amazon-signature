@@ -1,5 +1,6 @@
 import Byte
 import IETF_RFC_2104
+import ISO_8601
 import NIST_FIPS_180
 
 extension Amazon.Signature {
@@ -45,13 +46,13 @@ extension Amazon.Signature {
         headers.sort { $0.name < $1.name }
         var result = ""
         result.reserveCapacity(
-            request.method.utf8.count + request.path.utf8.count * 3 + request.payload.utf8.count
+            request.method.utf8.count + request.path.text.utf8.count * 3 + request.payload.utf8.count
                 + query.reduce(0) { $0 + $1.name.utf8.count + $1.value.utf8.count + 2 }
                 + headers.reduce(0) { $0 + $1.name.utf8.count * 2 + $1.value.utf8.count + 3 } + 8
         )
         result += request.method
         result += "\n"
-        result += escaped(request.path, slash: .kept)
+        result += escaped(request.path.text, slash: .kept)
         result += "\n"
         for (index, pair) in query.enumerated() {
             if index > 0 { result += "&" }
@@ -82,13 +83,13 @@ extension Amazon.Signature {
     }
 
     public static func text(for canonical: String, at moment: Moment, in scope: Scope) -> String {
-        [algorithm, moment.stamp, scope.path, digest(Array(canonical.utf8))].joined(separator: "\n")
+        [algorithm, moment.stamp, scope.description, digest(Array(canonical.utf8))].joined(separator: "\n")
     }
 
     public static func key(of credential: Credential, for scope: Scope) -> [UInt8] {
         let code = IETF.RFC.`2104`.HMAC(.sha256)
         var key = Array(("AWS4" + credential.secret).utf8)
-        for part in [scope.moment.date, scope.region, scope.service, "aws4_request"] {
+        for part in [scope.moment.date.basic, scope.region, scope.service, "aws4_request"] {
             key = code.code(for: Array(part.utf8), key: key)
         }
         return key
@@ -111,14 +112,14 @@ extension Amazon.Signature {
         let scope = Scope(moment: moment, region: region, service: service)
         let request = request.bearing(credential)
         let signature = code(of: request, at: moment, region: region, service: service, credential: credential)
-        return "\(algorithm) Credential=\(credential.id)/\(scope.path), SignedHeaders=\(request.signed), Signature=\(signature)"
+        return "\(algorithm) Credential=\(credential.id)/\(scope.description), SignedHeaders=\(request.signed), Signature=\(signature)"
     }
 
     public static func query(lasting duration: Duration, in scope: Scope, credential: Credential) -> [Pair] {
         var pairs: [Pair] = []
         pairs.reserveCapacity(6)
         pairs.append(Pair("X-Amz-Algorithm", algorithm))
-        pairs.append(Pair("X-Amz-Credential", credential.id + "/" + scope.path))
+        pairs.append(Pair("X-Amz-Credential", credential.id + "/" + scope.description))
         pairs.append(Pair("X-Amz-Date", scope.moment.stamp))
         pairs.append(Pair("X-Amz-Expires", String(duration.components.seconds)))
         if let token = credential.token { pairs.append(Pair("X-Amz-Security-Token", token)) }

@@ -10,7 +10,7 @@
         static let scope = Amazon.Signature.Scope(moment: moment, region: "us-east-1", service: "s3")
         static let request = Amazon.Signature.Request(
             method: "GET",
-            path: "/test.txt",
+            path: .init("/test.txt"),
             headers: [
                 .init("Host", "examplebucket.s3.amazonaws.com"), .init("Range", "bytes=0-9"),
                 .init("x-amz-content-sha256", Amazon.Signature.empty), .init("x-amz-date", "20130524T000000Z"),
@@ -21,8 +21,8 @@
         static let text = Amazon.Signature.text(for: canonical, at: moment, in: scope)
 
         @Test
-        func `Amazon.Signature.Moment.init(epoch:) keeps its parts`() {
-            Self.record("Amazon.Signature.Moment.init(epoch:)", expected: 1) { Benchmark.consume(Amazon.Signature.Moment(epoch: .seconds(1_369_353_600))) }
+        func `Amazon.Signature.Moment.init(epoch:) keeps a date and a second`() {
+            Self.record("Amazon.Signature.Moment.init(epoch:)", expected: 0) { Benchmark.consume(Amazon.Signature.Moment(epoch: .seconds(1_369_353_600))) }
         }
 
         @Test
@@ -74,7 +74,7 @@
         }
 
         @Test
-        func `Amazon.Signature.Moment.date writes the eight digits of the date`() {
+        func `Amazon.Signature.Moment.date gives the calendar date`() {
             Self.record("Amazon.Signature.Moment.date", expected: 0) { Benchmark.consume(Self.moment.date) }
         }
 
@@ -96,8 +96,8 @@
         }
 
         @Test
-        func `Amazon.Signature.Scope.path writes the credential scope`() {
-            Self.record("Amazon.Signature.Scope.path", expected: 1) { Benchmark.consume(Self.scope.path) }
+        func `Amazon.Signature.Scope.description writes the credential scope`() {
+            Self.record("Amazon.Signature.Scope.description", expected: 1) { Benchmark.consume(Self.scope.description) }
         }
 
         @Test

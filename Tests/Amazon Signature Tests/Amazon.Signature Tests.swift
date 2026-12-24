@@ -1,4 +1,5 @@
 import Amazon_Signature
+import ISO_8601
 import Testing
 
 @Suite
@@ -15,14 +16,21 @@ struct `Amazon.Signature Tests` {
 
     @Test
     func `a moment is written as a stamp, a day and a policy's expiration`() {
-        #expect(Self.moment.stamp == "20130524T000000Z" && Self.moment.date == "20130524")
+        #expect(Self.moment.stamp == "20130524T000000Z" && Self.moment.date.basic == "20130524")
         #expect(Amazon.Signature.Moment(epoch: .seconds(1_796_666_399)).extended == "2026-12-07T17:59:59Z")
         #expect(Amazon.Signature.Moment(epoch: .seconds(951_782_400)).stamp == "20000229T000000Z")
     }
 
     @Test
+    func `a path starts with a slash, and a scope is written as the signature hashes it`() {
+        #expect(Amazon.Signature.Path("").text == "/" && Amazon.Signature.Path("a/b").text == "/a/b")
+        #expect(Amazon.Signature.Path("//a").text == "//a")
+        #expect("\(Self.scope)" == "20150830/us-east-1/service/aws4_request")
+    }
+
+    @Test
     func `Amazon's example of reading a range of an object gets Amazon's signature`() {
-        let request = Amazon.Signature.Request(method: "GET", path: "/test.txt", headers: [Self.host, .init("Range", "bytes=0-9"), Self.payload, Self.date])
+        let request = Amazon.Signature.Request(method: "GET", path: .init("/test.txt"), headers: [Self.host, .init("Range", "bytes=0-9"), Self.payload, Self.date])
         #expect(Self.code(request) == "f0e8bdb87c964420e857bd35b5d6ed310bd44f0170aba48dd91039c6036bdb41")
         #expect(
             Amazon.Signature.authorization(of: request, at: Self.moment, region: "us-east-1", service: "s3", credential: Self.credential)
@@ -33,11 +41,11 @@ struct `Amazon.Signature Tests` {
 
     @Test
     func `Amazon's examples with a query get Amazon's signatures`() {
-        let lifecycle = Amazon.Signature.Request(method: "GET", path: "/", query: [.init("lifecycle", "")], headers: [Self.host, Self.payload, Self.date])
+        let lifecycle = Amazon.Signature.Request(method: "GET", path: .init("/"), query: [.init("lifecycle", "")], headers: [Self.host, Self.payload, Self.date])
         #expect(Self.code(lifecycle) == "fea454ca298b7da1c68078a5d1bdbfbbe0d65c699e0f91ac7a200a0136783543")
         let listing = Amazon.Signature.Request(
             method: "GET",
-            path: "/",
+            path: .init("/"),
             query: [.init("prefix", "J"), .init("max-keys", "2")],
             headers: [Self.host, Self.payload, Self.date]
         )
@@ -66,7 +74,7 @@ extension `Amazon.Signature Tests` {
 
     static func request(_ method: String, query: [Amazon.Signature.Pair] = [], dated: Bool = true) -> Amazon.Signature.Request {
         let host = Amazon.Signature.Pair("Host", "example.amazonaws.com")
-        return .init(method: method, path: "/", query: query, headers: dated ? [host, .init("X-Amz-Date", "20150830T123600Z")] : [host])
+        return .init(method: method, path: .init("/"), query: query, headers: dated ? [host, .init("X-Amz-Date", "20150830T123600Z")] : [host])
     }
 
     @Test
