@@ -26,23 +26,44 @@
         }
 
         @Test
+        func `Amazon.Signature.Credential.customMirror builds the standard library's mirror`() {
+            Self.record("Amazon.Signature.Credential.customMirror", expected: 4) { Benchmark.consume(Self.credential.customMirror) }
+        }
+
+        @Test
+        func `Amazon.Signature.Pair.customMirror builds the standard library's mirror`() {
+            Self.record("Amazon.Signature.Pair.customMirror", expected: 4) { Benchmark.consume(Self.request.headers[0].customMirror) }
+        }
+
+        @Test
+        func `Amazon.Signature.escape(_:slash:into:) writes into the caller's text`() {
+            var text = ""
+            text.reserveCapacity(64)
+            Self.record("Amazon.Signature.escape(_:slash:into:)", expected: 0) {
+                text.removeAll(keepingCapacity: true)
+                Amazon.Signature.escape("/films/a film.mp4", slash: .kept, into: &text)
+                Benchmark.consume(text)
+            }
+        }
+
+        @Test
         func `Amazon.Signature.Request.signed builds the sorted names and their text`() {
-            Self.record("Amazon.Signature.Request.signed", expected: 4) { Benchmark.consume(Self.request.signed) }
+            Self.record("Amazon.Signature.Request.signed", expected: 3) { Benchmark.consume(Self.request.signed) }
         }
 
         @Test
         func `Amazon.Signature.digest(_:) hashes bytes into a hexadecimal string`() {
-            Self.record("Amazon.Signature.digest(_:)", expected: 2) { Benchmark.consume(Amazon.Signature.digest([1, 2, 3])) }
+            Self.record("Amazon.Signature.digest(_:)", expected: 1) { Benchmark.consume(Amazon.Signature.digest([1, 2, 3])) }
         }
 
         @Test
         func `Amazon.Signature.canonical(_:) builds each line of the canonical request`() {
-            Self.record("Amazon.Signature.canonical(_:)", expected: 7) { Benchmark.consume(Amazon.Signature.canonical(Self.request)) }
+            Self.record("Amazon.Signature.canonical(_:)", expected: 3) { Benchmark.consume(Amazon.Signature.canonical(Self.request)) }
         }
 
         @Test
         func `Amazon.Signature.text(for:at:in:) hashes the canonical request`() {
-            Self.record("Amazon.Signature.text(for:at:in:)", expected: 9) {
+            Self.record("Amazon.Signature.text(for:at:in:)", expected: 4) {
                 Benchmark.consume(Amazon.Signature.text(for: Self.canonical, at: Self.moment, in: Self.scope))
             }
         }
@@ -102,7 +123,7 @@
 
         @Test
         func `Amazon.Signature.Request.bearing(_:) adds a token's header`() {
-            Self.record("Amazon.Signature.Request.bearing(_:)", expected: 5) { Benchmark.consume(Self.request.bearing(Self.temporary)) }
+            Self.record("Amazon.Signature.Request.bearing(_:)", expected: 2) { Benchmark.consume(Self.request.bearing(Self.temporary)) }
         }
 
         @Test

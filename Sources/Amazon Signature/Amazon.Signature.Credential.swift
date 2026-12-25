@@ -15,7 +15,13 @@ extension Amazon.Signature {
 extension Amazon.Signature.Credential: Swift.Hashable {}
 
 extension Amazon.Signature.Credential: Swift.CustomStringConvertible, Swift.CustomDebugStringConvertible {
-    public var description: String { "Amazon.Signature.Credential(id: \(id))" }
+    public var description: String {
+        var text = "Amazon.Signature.Credential(id: "
+        text.reserveCapacity(text.utf8.count + id.utf8.count + 1)
+        text += id
+        text += ")"
+        return text
+    }
 
     public var debugDescription: String { description }
 }

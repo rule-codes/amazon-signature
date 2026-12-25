@@ -20,14 +20,18 @@ extension Amazon.Signature.Request {
     public var signed: String {
         var names: [String] = headers.map { $0.name.lowercased() }
         names.sort()
-        return names.joined(separator: ";")
+        return Amazon.Signature.joined(names, separator: ";")
     }
 }
 
 extension Amazon.Signature.Request {
     public func bearing(_ credential: Amazon.Signature.Credential) -> Self {
         guard let token = credential.token else { return self }
-        var kept = headers.filter { $0.name.lowercased() != Amazon.Signature.security }
+        var kept: [Amazon.Signature.Pair] = []
+        kept.reserveCapacity(headers.count + 1)
+        for header in headers where header.name.lowercased() != Amazon.Signature.security {
+            kept.append(header)
+        }
         kept.append(.init(Amazon.Signature.security, token))
         return Self(method: method, path: path, query: query, headers: kept, payload: payload)
     }

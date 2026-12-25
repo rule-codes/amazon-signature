@@ -1,4 +1,3 @@
-import Byte
 import IETF_RFC_2104
 import ISO_8601
 import NIST_FIPS_180
@@ -7,7 +6,7 @@ extension Amazon.Signature {
     public static let empty = "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
 
     public static func digest(_ bytes: [UInt8]) -> String {
-        NIST.FIPS.`180`.SHA256.digest(bytes.map { Byte($0) }).hex
+        NIST.FIPS.`180`.SHA256.digest(bytes.span.bytes).hex
     }
 
     static func append(hex byte: UInt8, upper: Bool, to text: inout String) {
@@ -21,18 +20,51 @@ extension Amazon.Signature {
 
     public static func escaped(_ text: String, slash: Slash) -> String {
         var result = ""
+        result.reserveCapacity(text.utf8.reduce(0) { $0 + (keeps($1, slash: slash) ? 1 : 3) })
+        escape(text, slash: slash, into: &result)
+        return result
+    }
+
+    public static func escape(_ text: String, slash: Slash, into result: inout String) {
         for byte in text.utf8 {
-            switch byte {
-            case 0x41...0x5A, 0x61...0x7A, 0x30...0x39, 0x2D, 0x5F, 0x2E, 0x7E:
+            if keeps(byte, slash: slash) {
                 result.unicodeScalars.append(Unicode.Scalar(byte))
-
-            case 0x2F where slash == .kept:
-                result += "/"
-
-            default:
+            } else {
                 result.unicodeScalars.append("%")
                 append(hex: byte, upper: true, to: &result)
             }
+        }
+    }
+
+    static func keeps(_ byte: UInt8, slash: Slash) -> Bool {
+        switch byte {
+        case 0x41...0x5A, 0x61...0x7A, 0x30...0x39, 0x2D, 0x5F, 0x2E, 0x7E: true
+        case 0x2F: slash == .kept
+        default: false
+        }
+    }
+
+    static func append(collapsing value: String, to text: inout String) {
+        var written = false
+        var spaced = false
+        for character in value {
+            if character == " " {
+                spaced = written
+            } else {
+                if spaced { text += " " }
+                text.append(character)
+                written = true
+                spaced = false
+            }
+        }
+    }
+
+    static func joined(_ parts: [String], separator: String = "") -> String {
+        var result = ""
+        result.reserveCapacity(parts.reduce(0) { $0 + $1.utf8.count + separator.utf8.count })
+        for (index, part) in parts.enumerated() {
+            if index > 0 { result += separator }
+            result += part
         }
         return result
     }
@@ -52,7 +84,7 @@ extension Amazon.Signature {
         )
         result += request.method
         result += "\n"
-        result += escaped(request.path.text, slash: .kept)
+        escape(request.path.text, slash: .kept, into: &result)
         result += "\n"
         for (index, pair) in query.enumerated() {
             if index > 0 { result += "&" }
@@ -64,12 +96,7 @@ extension Amazon.Signature {
         for header in headers {
             result += header.name
             result += ":"
-            var first = true
-            for word in header.value.split(separator: " ", omittingEmptySubsequences: true) {
-                if !first { result += " " }
-                result += word
-                first = false
-            }
+            append(collapsing: header.value, to: &result)
             result += "\n"
         }
         result += "\n"
@@ -83,14 +110,21 @@ extension Amazon.Signature {
     }
 
     public static func text(for canonical: String, at moment: Moment, in scope: Scope) -> String {
-        [algorithm, moment.stamp, scope.description, digest(Array(canonical.utf8))].joined(separator: "\n")
+        joined([algorithm, moment.stamp, scope.description, NIST.FIPS.`180`.SHA256.digest(canonical.utf8Span.span.bytes).hex], separator: "\n")
     }
 
     public static func key(of credential: Credential, for scope: Scope) -> [UInt8] {
         let code = IETF.RFC.`2104`.HMAC(.sha256)
-        var key = Array(("AWS4" + credential.secret).utf8)
+        var key: [UInt8] = []
+        key.reserveCapacity(4 + credential.secret.utf8.count)
+        key.append(contentsOf: "AWS4".utf8)
+        key.append(contentsOf: credential.secret.utf8)
+        var message: [UInt8] = []
+        message.reserveCapacity(64)
         for part in [scope.moment.date.basic, scope.region, scope.service, "aws4_request"] {
-            key = code.code(for: Array(part.utf8), key: key)
+            message.removeAll(keepingCapacity: true)
+            message.append(contentsOf: part.utf8)
+            key = code.code(for: message, key: key)
         }
         return key
     }
@@ -112,7 +146,7 @@ extension Amazon.Signature {
         let scope = Scope(moment: moment, region: region, service: service)
         let request = request.bearing(credential)
         let signature = code(of: request, at: moment, region: region, service: service, credential: credential)
-        return "\(algorithm) Credential=\(credential.id)/\(scope.description), SignedHeaders=\(request.signed), Signature=\(signature)"
+        return joined([algorithm, " Credential=", credential.id, "/", scope.description, ", SignedHeaders=", request.signed, ", Signature=", signature])
     }
 
     public static func query(lasting duration: Duration, in scope: Scope, credential: Credential) -> [Pair] {

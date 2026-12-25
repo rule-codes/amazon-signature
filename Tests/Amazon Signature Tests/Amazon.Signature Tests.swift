@@ -57,6 +57,19 @@ struct `Amazon.Signature Tests` {
         #expect(Amazon.Signature.escaped("/films/a film, (4-5).mp4", slash: .kept) == "/films/a%20film%2C%20%284-5%29.mp4")
         #expect(Amazon.Signature.escaped("a/b~c_d.e é", slash: .escaped) == "a%2Fb~c_d.e%20%C3%A9")
     }
+
+    @Test
+    func `escaping writes behind the text the caller holds`() {
+        var text = "/bucket/"
+        Amazon.Signature.escape("a film/1.mp4", slash: .kept, into: &text)
+        #expect(text == "/bucket/a%20film/1.mp4")
+    }
+
+    @Test
+    func `a header's value is signed without outer spaces and with single inner ones`() {
+        let request = Amazon.Signature.Request(method: "GET", path: .init("/"), headers: [.init("My-Header", "  a   b  c  "), .init("Empty", "   ")])
+        #expect(Amazon.Signature.canonical(request) == "GET\n/\n\nempty:\nmy-header:a b c\n\nempty;my-header\n" + Amazon.Signature.empty)
+    }
 }
 
 extension `Amazon.Signature Tests` {

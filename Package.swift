@@ -16,7 +16,6 @@ let package = Package(
     ],
     dependencies: [
         .package(url: "https://github.com/rule-codes/amazon", branch: "main"),
-        .package(url: "https://github.com/rule-codes/byte", branch: "main"),
         .package(url: "https://github.com/rule-codes/nist-fips-180", branch: "main"),
         .package(url: "https://github.com/rule-codes/ietf-rfc-2104", branch: "main"),
         .package(url: "https://github.com/rule-codes/iso-8601", branch: "main"),
@@ -26,7 +25,6 @@ let package = Package(
             name: "Amazon Signature",
             dependencies: [
                 .product(name: "Amazon", package: "amazon"),
-                .product(name: "Byte", package: "byte"),
                 .product(name: "NIST FIPS 180", package: "nist-fips-180"),
                 .product(name: "IETF RFC 2104", package: "ietf-rfc-2104"),
                 .product(name: "ISO 8601", package: "iso-8601"),
