@@ -19,6 +19,7 @@ let package = Package(
         .package(url: "https://github.com/rule-codes/nist-fips-180", branch: "main"),
         .package(url: "https://github.com/rule-codes/ietf-rfc-2104", branch: "main"),
         .package(url: "https://github.com/rule-codes/iso-8601", branch: "main"),
+        .package(url: "https://github.com/rule-codes/product", branch: "main", traits: ["Macro"]),
     ],
     targets: [
         .target(
@@ -28,6 +29,7 @@ let package = Package(
                 .product(name: "NIST FIPS 180", package: "nist-fips-180"),
                 .product(name: "IETF RFC 2104", package: "ietf-rfc-2104"),
                 .product(name: "ISO 8601", package: "iso-8601"),
+                .product(name: "Product Macro", package: "product"),
             ]
         ),
         .testTarget(

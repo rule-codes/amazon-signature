@@ -1,18 +1,15 @@
+import Product_Macro
+
 extension Amazon.Signature {
+    @Memberwise
     public struct Request: Sendable, Equatable {
         public let method: String
         public let path: Path
+        @Default([])
         public let query: [Pair]
         public let headers: [Pair]
+        @Default(Amazon.Signature.empty)
         public let payload: String
-
-        public init(method: String, path: Path, query: [Pair] = [], headers: [Pair], payload: String = Amazon.Signature.empty) {
-            self.method = method
-            self.path = path
-            self.query = query
-            self.headers = headers
-            self.payload = payload
-        }
     }
 }
 
