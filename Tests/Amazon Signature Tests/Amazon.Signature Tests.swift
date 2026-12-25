@@ -145,4 +145,29 @@ extension `Amazon.Signature Tests` {
         #expect(!written.contains("wJalrXUtnFEMI"))
         #expect(written.contains("AKIDEXAMPLE") && written.contains("<redacted>"))
     }
+
+    @Test(arguments: [
+        ("/example space/", "652487583200325589f1fba4c7e578f72c47cb61beeca81406b39ddec1366741"),
+        ("/\u{1234}", "8318018e0b0f223aa2bbf98705b62bb787dc9c0e678f255a891fd03141be5d85"),
+        ("/example/..", "eca7ead57bb5aa5c8e28007acd4ff04e1ff9a0ff3b237ec1554a184887ff9282"),
+        ("//example//", "87cca117541a147f6df867677d98a7d80dff226d2bfca9e4ffa899665623c7e5"),
+    ])
+    func `a path as it stands gets the signature of Amazon's suite`(path: String, signature: String) {
+        let request = Amazon.Signature.Request(method: "GET", path: .init(path), headers: Self.request("GET").headers)
+        let credential = Amazon.Signature.Credential(id: "AKIDEXAMPLE", secret: "wJalrXUtnFEMI/K7MDENG+bPxRfiCYEXAMPLEKEY")
+        #expect(Amazon.Signature.code(of: request, at: Self.vendor, region: "us-east-1", service: "service", credential: credential) == signature)
+    }
+
+    @Test
+    func `a header given twice is one line with both values, and is named once`() {
+        let request = Amazon.Signature.Request(method: "GET", path: .init("/"), headers: [.init("B", "2"), .init("a", "3"), .init("b", " 1 ")])
+        #expect(Amazon.Signature.canonical(request) == "GET\n/\n\na:3\nb:2,1\n\na;b\n" + Amazon.Signature.empty)
+        #expect(request.signed == "a;b")
+    }
+
+    @Test
+    func `only a scope of storage is storage`() {
+        #expect(Amazon.Signature.Scope(moment: Self.vendor, region: "us-east-1", service: "s3").isStorage)
+        #expect(!Self.scope.isStorage)
+    }
 }

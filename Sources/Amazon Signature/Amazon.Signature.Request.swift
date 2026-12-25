@@ -17,7 +17,13 @@ extension Amazon.Signature.Request {
     public var signed: String {
         var names: [String] = headers.map { $0.name.lowercased() }
         names.sort()
-        return Amazon.Signature.joined(names, separator: ";")
+        var result = ""
+        result.reserveCapacity(names.reduce(0) { $0 + $1.utf8.count + 1 })
+        for (index, name) in names.enumerated() where index == 0 || names[index - 1] != name {
+            if index > 0 { result += ";" }
+            result += name
+        }
+        return result
     }
 }
 

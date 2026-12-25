@@ -93,14 +93,19 @@ extension Amazon.Signature {
             result += pair.value
         }
         result += "\n"
-        for header in headers {
-            result += header.name
-            result += ":"
-            append(collapsing: header.value, to: &result)
-            result += "\n"
-        }
-        result += "\n"
         for (index, header) in headers.enumerated() {
+            if index > 0, headers[index - 1].name == header.name {
+                result += ","
+            } else {
+                if index > 0 { result += "\n" }
+                result += header.name
+                result += ":"
+            }
+            append(collapsing: header.value, to: &result)
+        }
+        if !headers.isEmpty { result += "\n" }
+        result += "\n"
+        for (index, header) in headers.enumerated() where index == 0 || headers[index - 1].name != header.name {
             if index > 0 { result += ";" }
             result += header.name
         }

@@ -12,7 +12,11 @@ let package = Package(
         .visionOS(.v27),
     ],
     products: [
-        .library(name: "Amazon Signature", targets: ["Amazon Signature"])
+        .library(name: "Amazon Signature", targets: ["Amazon Signature"]),
+        .library(name: "Amazon Signature HTTP Client", targets: ["Amazon Signature HTTP Client"]),
+    ],
+    traits: [
+        .trait(name: "HTTPClient", description: "Amazon Signature HTTP Client: an http-client that signs each request with Signature Version 4")
     ],
     dependencies: [
         .package(url: "https://github.com/rule-codes/amazon-publications", branch: "main"),
@@ -20,6 +24,11 @@ let package = Package(
         .package(url: "https://github.com/rule-codes/ietf-rfc-2104", branch: "main"),
         .package(url: "https://github.com/rule-codes/iso-8601", branch: "main"),
         .package(url: "https://github.com/rule-codes/product", branch: "main", traits: ["Macro"]),
+        .package(url: "https://github.com/rule-codes/http", branch: "main"),
+        .package(url: "https://github.com/rule-codes/http-client", branch: "main"),
+        .package(url: "https://github.com/rule-codes/byte", branch: "main"),
+        .package(url: "https://github.com/rule-codes/ietf-rfc-3986", branch: "main"),
+        .package(url: "https://github.com/rule-codes/ietf-rfc-9110", branch: "main"),
     ],
     targets: [
         .target(
@@ -32,11 +41,34 @@ let package = Package(
                 .product(name: "Product Macro", package: "product"),
             ]
         ),
+        .target(
+            name: "Amazon Signature HTTP Client",
+            dependencies: [
+                .target(name: "Amazon Signature"),
+                .product(name: "HTTP", package: "http", condition: .when(traits: ["HTTPClient"])),
+                .product(name: "HTTP Client", package: "http-client", condition: .when(traits: ["HTTPClient"])),
+                .product(name: "Byte", package: "byte", condition: .when(traits: ["HTTPClient"])),
+                .product(name: "IETF RFC 3986", package: "ietf-rfc-3986", condition: .when(traits: ["HTTPClient"])),
+                .product(name: "IETF RFC 9110", package: "ietf-rfc-9110", condition: .when(traits: ["HTTPClient"])),
+            ]
+        ),
         .testTarget(
             name: "Amazon Signature Tests",
             dependencies: [
                 .target(name: "Amazon Signature"),
                 .product(name: "ISO 8601", package: "iso-8601"),
+            ]
+        ),
+        .testTarget(
+            name: "Amazon Signature HTTP Client Tests",
+            dependencies: [
+                .target(name: "Amazon Signature"),
+                .target(name: "Amazon Signature HTTP Client"),
+                .product(name: "HTTP", package: "http", condition: .when(traits: ["HTTPClient"])),
+                .product(name: "HTTP Client", package: "http-client", condition: .when(traits: ["HTTPClient"])),
+                .product(name: "Byte", package: "byte", condition: .when(traits: ["HTTPClient"])),
+                .product(name: "IETF RFC 3986", package: "ietf-rfc-3986", condition: .when(traits: ["HTTPClient"])),
+                .product(name: "IETF RFC 9110", package: "ietf-rfc-9110", condition: .when(traits: ["HTTPClient"])),
             ]
         ),
     ],

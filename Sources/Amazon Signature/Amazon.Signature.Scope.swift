@@ -14,6 +14,15 @@ extension Amazon.Signature {
     }
 }
 
+extension Amazon.Signature.Scope {
+    public var isStorage: Bool {
+        switch service {
+        case "s3", "s3express", "s3-object-lambda", "s3-outposts": true
+        default: false
+        }
+    }
+}
+
 extension Amazon.Signature.Scope: Swift.CustomStringConvertible {
     public var description: String {
         let date = moment.date.basic
