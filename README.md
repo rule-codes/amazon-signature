@@ -23,7 +23,7 @@ let sts = client
     .origin(IETF.RFC.`3986`.URI(unchecked: "https://sts.eu-west-1.amazonaws.com"))
 ```
 
-A path is escaped twice in what is signed, as Amazon asks of every service but S3 and its relatives, whose path is signed as it is sent. A request carries the digest of its body in `x-amz-content-sha256` where it has one, and to S3 always. A body that is streamed is not signed: its request is signed as one without a body.
+A path is escaped twice in what is signed, as Amazon asks of every service but S3 and its relatives, whose path is signed as it is sent. A request carries the digest of its body in `x-amz-content-sha256` where it has one, and to S3 always. A streamed body is never read to sign it. Over HTTPS to S3 and its relatives it is signed as `UNSIGNED-PAYLOAD`, as [Amazon documents](https://docs.aws.amazon.com/AmazonS3/latest/API/sig-v4-header-based-auth.html); any other service, and plain HTTP, wants the digest of the whole body, so the request is refused with `HTTP.Client.Error.streamedBody` and nothing is sent.
 
 ## Traits
 

@@ -138,5 +138,116 @@
                 .signed(by: .init(id: "a", secret: "b"), region: "us-east-1", service: "sts", now: { 0 })
             await #expect(throws: HTTP.Client.Error.malformed) { try await client.send(.init(method: .get, target: .origin(path: IETF.RFC.`3986`.URI(unchecked: "/").path, query: nil))) }
         }
+
+        actor Uploads {
+            var sent: [IETF.RFC.`9110`.Message.Request<HTTP.Client.Body>] = []
+            func record(_ request: IETF.RFC.`9110`.Message.Request<HTTP.Client.Body>) { sent.append(request) }
+        }
+
+        static func uploading(
+            _ address: String,
+            service: String,
+            body: HTTP.Client.Body?
+        ) async throws(HTTP.Client.Error) -> (
+            sent: Uploads, wire: Wire
+        ) {
+            let uploads = Uploads()
+            let wire = Wire()
+            let transport = HTTP.Client(
+                send: { request throws(HTTP.Client.Error) in
+                    await wire.record(request)
+                    return IETF.RFC.`9110`.Message.Response(status: .init(200))
+                },
+                streaming: HTTP.Client.Streaming(
+                    send: { request throws(HTTP.Client.Error) in
+                        await wire.record(request)
+                        return IETF.RFC.`9110`.Message.Response(status: .init(200))
+                    },
+                    upload: { request throws(HTTP.Client.Error) in
+                        await uploads.record(request)
+                        return IETF.RFC.`9110`.Message.Response(status: .init(200))
+                    }
+                )
+            )
+            let client = transport.signed(
+                by: .init(id: "AKIDEXAMPLE", secret: "wJalrXUtnFEMI/K7MDENG+bPxRfiCYEXAMPLEKEY"),
+                region: "us-east-1",
+                service: service,
+                now: { 1_440_938_160 }
+            )
+            let request = IETF.RFC.`9110`.Message.Request<HTTP.Client.Body>(
+                method: .put,
+                target: .resource(IETF.RFC.`3986`.URI(unchecked: address)),
+                headers: [field("Content-Type", "video/mp4")],
+                content: body
+            )
+            _ = try await client.stream(uploading: request)
+            return (uploads, wire)
+        }
+
+        @Test(arguments: [HTTP.Client.Body(chunks: [[Byte(bitPattern: 1)]]), HTTP.Client.Body { HTTP.Client.Reader { nil } }])
+        func `a streamed upload to storage is signed as an unsigned payload, as botocore signs it`(body: HTTP.Client.Body) async throws {
+            let (uploads, _) = try await Self.uploading("https://store.example/films/a.mp4", service: "s3", body: body)
+            let request = try #require(await uploads.sent.first)
+            #expect(request.headers[.init(unchecked: "x-amz-content-sha256")].first?.text == "UNSIGNED-PAYLOAD")
+            #expect(request.headers[.init(unchecked: "x-amz-date")].first?.text == "20150830T123600Z")
+            #expect(
+                request.headers[.init(unchecked: "Authorization")].first?.text
+                    == "AWS4-HMAC-SHA256 Credential=AKIDEXAMPLE/20150830/us-east-1/s3/aws4_request, "
+                    + "SignedHeaders=content-type;host;x-amz-content-sha256;x-amz-date, "
+                    + "Signature=23626dad7977166facca8b39f93b8c083518a53dd872637ff6d1be7163435741"
+            )
+            #expect(request.content != nil)
+        }
+
+        @Test
+        func `an upload without a body is signed as an empty one`() async throws {
+            let (uploads, _) = try await Self.uploading("https://store.example/films/a.mp4", service: "s3", body: nil)
+            let request = try #require(await uploads.sent.first)
+            #expect(request.headers[.init(unchecked: "x-amz-content-sha256")].first?.text == Amazon.Signature.empty)
+        }
+
+        @Test
+        func `a body in memory is signed over its digest`() async throws {
+            let request = try await Self.sent("https://store.example/films/a.mp4", by: .put, body: "Param1=value1", service: "s3")
+            #expect(Self.value("x-amz-content-sha256", of: request) == "9095672bbd1f56dfc5b65f3e153adc8731a4a654192329106275f4c7b24d0b6e")
+        }
+
+        @Test(
+            arguments: [
+                ("https://example.amazonaws.com/", "sts"),
+                ("https://example.amazonaws.com/", "bedrock"),
+                ("http://store.example/films/a.mp4", "s3"),
+            ]
+        )
+        func `a streamed body whose hash is wanted is refused, and nothing is sent`(address: String, service: String) async throws {
+            let uploads = Uploads()
+            let wire = Wire()
+            let client = HTTP.Client(
+                send: { request throws(HTTP.Client.Error) in
+                    await wire.record(request)
+                    return IETF.RFC.`9110`.Message.Response(status: .init(200))
+                },
+                streaming: HTTP.Client.Streaming(
+                    send: { request throws(HTTP.Client.Error) in
+                        await wire.record(request)
+                        return IETF.RFC.`9110`.Message.Response(status: .init(200))
+                    },
+                    upload: { request throws(HTTP.Client.Error) in
+                        await uploads.record(request)
+                        return IETF.RFC.`9110`.Message.Response(status: .init(200))
+                    }
+                )
+            )
+            .signed(by: .init(id: "a", secret: "b"), region: "us-east-1", service: service, now: { 0 })
+            let request = IETF.RFC.`9110`.Message.Request<HTTP.Client.Body>(
+                method: .put,
+                target: .resource(IETF.RFC.`3986`.URI(unchecked: address)),
+                content: HTTP.Client.Body(chunks: [[Byte(bitPattern: 1)]])
+            )
+            await #expect(throws: HTTP.Client.Error.streamedBody) { _ = try await client.stream(uploading: request) }
+            #expect(await uploads.sent.isEmpty)
+            #expect(await wire.sent.isEmpty)
+        }
     }
 #endif

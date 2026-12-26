@@ -13,7 +13,7 @@
             service: String,
             now: @escaping @Sendable () -> Int
         ) -> Self {
-            prepared { request throws(HTTP.Client.Error) in
+            prepared(knowing: { request, presence throws(HTTP.Client.Error) in
                 guard case .resource(let uri) = request.target, let base = uri.base, let scheme = uri.scheme else { throw .malformed }
                 let moment = Amazon.Signature.Moment(epoch: .seconds(now()))
                 let scope = Amazon.Signature.Scope(moment: moment, region: region, service: service)
@@ -24,7 +24,13 @@
                     return Amazon.Signature.Pair(Self.decoded(parts[0]), parts.count > 1 ? Self.decoded(parts[1]) : "")
                 }
                 let content = request.content ?? []
-                let payload = Amazon.Signature.digest(content.map(\.bitPattern))
+                let payload: String
+                if case .streamed = presence, request.content == nil {
+                    guard scope.isStorage, scheme.value.lowercased() == "https" else { throw .streamedBody }
+                    payload = Amazon.Signature.unsigned
+                } else {
+                    payload = Amazon.Signature.digest(content.map(\.bitPattern))
+                }
                 var signed = request
                 for name in ["Authorization", "x-amz-content-sha256", "x-amz-date", "x-amz-security-token", "Host"] {
                     signed.headers.remove(IETF.RFC.`9110`.Field.Name(unchecked: name))
@@ -44,7 +50,7 @@
                 let address = base.value + sent + (parameters.isEmpty ? "" : "?" + parameters.joined(separator: "&"))
                 signed.target = .resource(IETF.RFC.`3986`.URI(unchecked: address))
                 return signed
-            }
+            })
         }
 
         static func paths(_ segments: [String], in scope: Amazon.Signature.Scope) -> (sent: String, signed: Amazon.Signature.Path) {

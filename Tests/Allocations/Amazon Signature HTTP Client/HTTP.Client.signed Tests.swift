@@ -11,7 +11,7 @@
         func `HTTP.Client.signed(by:region:service:now:) keeps what it signs with and both sends`() {
             let client = HTTP.Client(send: { _ throws(HTTP.Client.Error) in throw .unreachable })
             let credential = Amazon.Signature.Credential(id: "a", secret: "a")
-            Self.record("HTTP.Client.signed(by:region:service:now:)", expected: 3) {
+            Self.record("HTTP.Client.signed(by:region:service:now:)", expected: 4) {
                 Benchmark.consume(client.signed(by: credential, region: "a", service: "a", now: { 1 }))
             }
         }
