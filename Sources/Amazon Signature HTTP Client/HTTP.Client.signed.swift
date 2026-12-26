@@ -15,6 +15,10 @@
         ) -> Self {
             prepared(knowing: { request, presence throws(HTTP.Client.Error) in
                 guard case .resource(let uri) = request.target, let base = uri.base, let scheme = uri.scheme else { throw .malformed }
+                var signed = request
+                let named = IETF.RFC.`9110`.Field.Name(unchecked: "x-amz-signing-name")
+                let service = request.headers.first { $0.name == named }?.value.description ?? service
+                signed.headers.remove(named)
                 let moment = Amazon.Signature.Moment(epoch: .seconds(now()))
                 let scope = Amazon.Signature.Scope(moment: moment, region: region, service: service)
                 let authority = String(base.value.dropFirst(scheme.value.count + 3))
@@ -31,7 +35,6 @@
                 } else {
                     payload = Amazon.Signature.digest(content.map(\.bitPattern))
                 }
-                var signed = request
                 for name in ["Authorization", "x-amz-content-sha256", "x-amz-date", "x-amz-security-token", "Host"] {
                     signed.headers.remove(IETF.RFC.`9110`.Field.Name(unchecked: name))
                 }

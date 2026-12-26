@@ -58,6 +58,16 @@
 
         static let unreserved = "-._~0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz"
 
+        @Test
+        func `a request that names its signing name is signed for it, and the name is not sent`() async throws {
+            let address = "https://123.s3-object-lambda.us-east-1.amazonaws.com/WriteGetObjectResponse"
+            let named = try await Self.sent(address, by: .post, headers: [("x-amz-signing-name", "s3-object-lambda")], body: "a", service: "s3")
+            let made = try await Self.sent(address, by: .post, body: "a", service: "s3-object-lambda")
+            #expect(Self.value("x-amz-signing-name", of: named) == nil)
+            #expect(Self.signature(named) != nil && Self.signature(named) == Self.signature(made))
+            #expect(Self.value("Authorization", of: named)?.contains("/us-east-1/s3-object-lambda/aws4_request") == true)
+        }
+
         @Test(
             arguments: [
                 ("", "5fa00fa31553b73ebf1942676e86291e8372ff2a2260956d9b8aae1d763fbf31"),
