@@ -1,14 +1,14 @@
-public import ISO_8601
+public import ISO_8601_1
 
 extension Amazon.Signature {
     public struct Moment: Sendable, Equatable {
-        public let date: ISO.`8601`.CalendarDate
+        public let date: ISO.`8601`.`1`.CalendarDate
         let second: Int
 
         public init(epoch: Swift.Duration) {
             let seconds = Int(epoch.components.seconds)
             let days = seconds >= 0 ? seconds / 86_400 : (seconds - 86_399) / 86_400
-            date = ISO.`8601`.CalendarDate(clampingDaysSinceUnixEpoch: days)
+            date = ISO.`8601`.`1`.CalendarDate(clampingDaysSinceUnixEpoch: days)
             second = seconds - days * 86_400
         }
     }

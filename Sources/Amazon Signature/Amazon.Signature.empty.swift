@@ -1,5 +1,5 @@
 import IETF_RFC_2104
-import ISO_8601
+import ISO_8601_1
 import NIST_FIPS_180
 
 extension Amazon.Signature {

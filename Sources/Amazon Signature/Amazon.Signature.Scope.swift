@@ -1,4 +1,4 @@
-import ISO_8601
+import ISO_8601_1
 
 extension Amazon.Signature {
     public struct Scope: Sendable, Equatable {

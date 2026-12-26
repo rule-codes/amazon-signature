@@ -22,7 +22,7 @@ let package = Package(
         .package(url: "https://github.com/rule-codes/amazon-publications", branch: "main"),
         .package(url: "https://github.com/rule-codes/nist-fips-180", branch: "main"),
         .package(url: "https://github.com/rule-codes/ietf-rfc-2104", branch: "main"),
-        .package(url: "https://github.com/rule-codes/iso-8601", branch: "main"),
+        .package(url: "https://github.com/rule-codes/iso-8601-1", branch: "main"),
         .package(url: "https://github.com/rule-codes/product", branch: "main", traits: ["Macro"]),
         .package(url: "https://github.com/rule-codes/http", branch: "main"),
         .package(url: "https://github.com/rule-codes/http-client", branch: "main"),
@@ -37,7 +37,7 @@ let package = Package(
                 .product(name: "Amazon", package: "amazon-publications"),
                 .product(name: "NIST FIPS 180", package: "nist-fips-180"),
                 .product(name: "IETF RFC 2104", package: "ietf-rfc-2104"),
-                .product(name: "ISO 8601", package: "iso-8601"),
+                .product(name: "ISO 8601-1", package: "iso-8601-1"),
                 .product(name: "Product Macro", package: "product"),
             ]
         ),
@@ -56,7 +56,7 @@ let package = Package(
             name: "Amazon Signature Tests",
             dependencies: [
                 .target(name: "Amazon Signature"),
-                .product(name: "ISO 8601", package: "iso-8601"),
+                .product(name: "ISO 8601-1", package: "iso-8601-1"),
             ]
         ),
         .testTarget(
