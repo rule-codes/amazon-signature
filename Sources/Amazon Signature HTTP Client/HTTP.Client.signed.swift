@@ -24,8 +24,7 @@
                 let authority = String(base.value.dropFirst(scheme.value.count + 3))
                 let (sent, path) = Self.paths(uri.path.segments, in: scope)
                 let query: [Amazon.Signature.Pair] = (uri.query?.description ?? "").split(separator: "&").map { pair in
-                    let parts = pair.split(separator: "=", maxSplits: 1, omittingEmptySubsequences: false)
-                    return Amazon.Signature.Pair(Self.decoded(parts[0]), parts.count > 1 ? Self.decoded(parts[1]) : "")
+                    Amazon.Signature.Pair(Self.decoded(pair.prefix { $0 != "=" }), Self.decoded(pair.drop { $0 != "=" }.dropFirst()))
                 }
                 let content = request.content ?? []
                 let payload: String
@@ -63,7 +62,8 @@
                 return (Amazon.Signature.escaped(path.text, slash: .kept), path)
             }
             let sent = "/" + parts.map { Amazon.Signature.escaped($0, slash: .escaped) }.joined(separator: "/")
-            let single = "/" + sent.split(separator: "/").joined(separator: "/") + (sent.hasSuffix("/") && sent.contains { $0 != "/" } ? "/" : "")
+            let named = sent.split(separator: "/")
+            let single = "/" + named.joined(separator: "/") + (sent.hasSuffix("/") && !named.isEmpty ? "/" : "")
             return (sent, Amazon.Signature.Path(IETF.RFC.`3986`.removeDotSegments(from: IETF.RFC.`3986`.URI(unchecked: single).path).description))
         }
 

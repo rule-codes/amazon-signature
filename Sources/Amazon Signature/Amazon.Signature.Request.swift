@@ -18,10 +18,12 @@ extension Amazon.Signature.Request {
         var names: [String] = headers.map { $0.name.lowercased() }
         names.sort()
         var result = ""
-        result.reserveCapacity(names.reduce(0) { $0 + $1.utf8.count + 1 })
-        for (index, name) in names.enumerated() where index == 0 || names[index - 1] != name {
-            if index > 0 { result += ";" }
+        result.reserveCapacity(names.reduce(0) { $0 &+ $1.utf8.count &+ 1 })
+        var last: String?
+        for name in names where name != last {
+            if last != nil { result += ";" }
             result += name
+            last = name
         }
         return result
     }

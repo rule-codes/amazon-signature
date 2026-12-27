@@ -127,6 +127,23 @@
         }
 
         @Test
+        func `a request that was signed before is signed anew, and each header of the signature is sent once`() async throws {
+            let address = "https://store.example/films/a.mp4"
+            let names = ["Authorization", "x-amz-content-sha256", "x-amz-date", "x-amz-security-token", "Host"]
+            let made = try await Self.sent(address, token: "new", service: "s3")
+            let again = try await Self.sent(address, headers: names.map { ($0, "old") }, token: "new", service: "s3")
+            #expect(again == made)
+            #expect(names.map { again.headers[.init(unchecked: $0)].count } == [1, 1, 1, 1, 0])
+        }
+
+        @Test
+        func `a parameter without a value is sent and signed with an empty one, and one is cut at its first equals sign`() async throws {
+            let request = try await Self.sent("https://store.example/?lifecycle&a=b=c", service: "s3")
+            #expect(request.target.reference == "https://store.example/?lifecycle=&a=b%3Dc")
+            #expect(Self.signature(request) == Self.signature(try await Self.sent("https://store.example/?a=b%3Dc&lifecycle=", service: "s3")))
+        }
+
+        @Test
         func `a path is escaped twice for every service but storage, and a slash within a part stays escaped`() async throws {
             let address = "https://example.amazonaws.com/model/arn%3Aaws%3Abedrock%3Aus-east-1%3A1%3Ainference-profile%2Fus.a-v2%3A1/converse"
             let request = try await Self.sent(address)

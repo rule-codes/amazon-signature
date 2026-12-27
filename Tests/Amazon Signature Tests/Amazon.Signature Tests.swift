@@ -171,3 +171,40 @@ extension `Amazon.Signature Tests` {
         #expect(!Self.scope.isStorage)
     }
 }
+
+extension `Amazon.Signature Tests` {
+    @Test(arguments: [
+        (-1, "19691231T235959Z"), (-86_399, "19691231T000001Z"), (-86_400, "19691231T000000Z"), (-86_401, "19691230T235959Z"),
+        (0, "19700101T000000Z"), (86_399, "19700101T235959Z"), (86_400, "19700102T000000Z"),
+    ])
+    func `a moment before 1970 is counted down from it`(seconds: Int, stamp: String) {
+        #expect(Amazon.Signature.Moment(epoch: .seconds(seconds)).stamp == stamp)
+    }
+
+    @Test
+    func `a moment past what a date can state keeps the nearest date and its time of the day`() {
+        #expect(Amazon.Signature.Moment(epoch: Duration(attoseconds: .max)).extended == "9999-12-31T14:08:51Z")
+        #expect(Amazon.Signature.Moment(epoch: Duration(attoseconds: .min)).extended == "0000-01-01T09:51:09Z")
+    }
+
+    @Test
+    func `every hour, minute and second of a day is written in two digits`() {
+        func two(_ value: Int) -> String { value < 10 ? "0\(value)" : "\(value)" }
+        for second in stride(from: 0, to: 86_400, by: 59) {
+            let written = "19700101T" + two(second / 3_600) + two(second / 60 % 60) + two(second % 60) + "Z"
+            #expect(Amazon.Signature.Moment(epoch: .seconds(second)).stamp == written)
+        }
+    }
+
+    @Test
+    func `a signed link states any duration in whole seconds`() {
+        let query = Amazon.Signature.query(lasting: Duration(attoseconds: .max), in: Self.scope, credential: Self.credential)
+        #expect(query.contains(.init("X-Amz-Expires", "170141183460469231731")))
+    }
+
+    @Test
+    func `parameters of one name are signed in the order of their values`() {
+        let request = Amazon.Signature.Request(method: "GET", path: .init("/"), query: [.init("b", "1"), .init("a", "2"), .init("a", "1")], headers: [])
+        #expect(Amazon.Signature.canonical(request) == "GET\n/\na=1&a=2&b=1\n\n\n" + Amazon.Signature.empty)
+    }
+}

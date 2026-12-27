@@ -15,12 +15,12 @@ extension Amazon.Signature {
     }
 
     static func digit(_ value: UInt8, upper: Bool) -> Unicode.Scalar {
-        Unicode.Scalar(value < 10 ? 0x30 + value : (upper ? 0x37 : 0x57) + value)
+        Unicode.Scalar(value < 10 ? 0x30 &+ value : (upper ? 0x37 : 0x57) &+ value)
     }
 
     public static func escaped(_ text: String, slash: Slash) -> String {
         var result = ""
-        result.reserveCapacity(text.utf8.reduce(0) { $0 + (keeps($1, slash: slash) ? 1 : 3) })
+        result.reserveCapacity(text.utf8.reduce(0) { $0 &+ (keeps($1, slash: slash) ? 1 : 3) })
         escape(text, slash: slash, into: &result)
         return result
     }
@@ -61,7 +61,7 @@ extension Amazon.Signature {
 
     static func joined(_ parts: [String], separator: String = "") -> String {
         var result = ""
-        result.reserveCapacity(parts.reduce(0) { $0 + $1.utf8.count + separator.utf8.count })
+        result.reserveCapacity(parts.reduce(0) { $0 &+ $1.utf8.count &+ separator.utf8.count })
         for (index, part) in parts.enumerated() {
             if index > 0 { result += separator }
             result += part
@@ -78,9 +78,9 @@ extension Amazon.Signature {
         headers.sort { $0.name < $1.name }
         var result = ""
         result.reserveCapacity(
-            request.method.utf8.count + request.path.text.utf8.count * 3 + request.payload.utf8.count
-                + query.reduce(0) { $0 + $1.name.utf8.count + $1.value.utf8.count + 2 }
-                + headers.reduce(0) { $0 + $1.name.utf8.count * 2 + $1.value.utf8.count + 3 } + 8
+            request.method.utf8.count &+ request.path.text.utf8.count &* 3 &+ request.payload.utf8.count
+                &+ query.reduce(0) { $0 &+ $1.name.utf8.count &+ $1.value.utf8.count &+ 2 }
+                &+ headers.reduce(0) { $0 &+ $1.name.utf8.count &* 2 &+ $1.value.utf8.count &+ 3 } &+ 8
         )
         result += request.method
         result += "\n"
@@ -93,21 +93,25 @@ extension Amazon.Signature {
             result += pair.value
         }
         result += "\n"
-        for (index, header) in headers.enumerated() {
-            if index > 0, headers[index - 1].name == header.name {
+        var last: String?
+        for header in headers {
+            if header.name == last {
                 result += ","
             } else {
-                if index > 0 { result += "\n" }
+                if last != nil { result += "\n" }
                 result += header.name
                 result += ":"
             }
             append(collapsing: header.value, to: &result)
+            last = header.name
         }
         if !headers.isEmpty { result += "\n" }
         result += "\n"
-        for (index, header) in headers.enumerated() where index == 0 || headers[index - 1].name != header.name {
-            if index > 0 { result += ";" }
+        last = nil
+        for header in headers where header.name != last {
+            if last != nil { result += ";" }
             result += header.name
+            last = header.name
         }
         result += "\n"
         result += request.payload
@@ -160,7 +164,7 @@ extension Amazon.Signature {
         pairs.append(Pair("X-Amz-Algorithm", algorithm))
         pairs.append(Pair("X-Amz-Credential", credential.id + "/" + scope.description))
         pairs.append(Pair("X-Amz-Date", scope.moment.stamp))
-        pairs.append(Pair("X-Amz-Expires", String(duration.components.seconds)))
+        pairs.append(Pair("X-Amz-Expires", String(duration.attoseconds / 1_000_000_000_000_000_000)))
         if let token = credential.token { pairs.append(Pair("X-Amz-Security-Token", token)) }
         pairs.append(Pair("X-Amz-SignedHeaders", "host"))
         return pairs
