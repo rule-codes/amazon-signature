@@ -19,6 +19,7 @@ let package = Package(
         .trait(name: "HTTPClient", description: "Amazon Signature HTTP Client: an http-client that signs each request with Signature Version 4")
     ],
     dependencies: [
+        .package(url: "https://github.com/rule-codes/cpu", branch: "main"),
         .package(url: "https://github.com/rule-codes/amazon-publications", branch: "main"),
         .package(url: "https://github.com/rule-codes/nist-fips-180", branch: "main"),
         .package(url: "https://github.com/rule-codes/ietf-rfc-2104", branch: "main"),
@@ -34,6 +35,7 @@ let package = Package(
         .target(
             name: "Amazon Signature",
             dependencies: [
+                .product(name: "CPU", package: "cpu"),
                 .product(name: "Amazon", package: "amazon-publications"),
                 .product(name: "NIST FIPS 180", package: "nist-fips-180"),
                 .product(name: "IETF RFC 2104", package: "ietf-rfc-2104"),
