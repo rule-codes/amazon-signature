@@ -128,19 +128,20 @@ extension Amazon.Signature {
         key.reserveCapacity(4 + credential.secret.utf8.count)
         key.append(contentsOf: "AWS4".utf8)
         key.append(contentsOf: credential.secret.utf8)
-        let parts = [scope.moment.date.basic, scope.region, scope.service, "aws4_request"].map { Array($0.utf8) }
-        return derived(from: key, through: parts)
-    }
-
-    private static func derived(from key: [UInt8], through parts: [[UInt8]]) -> [UInt8] {
-        let code = IETF.RFC.`2104`.HMAC(.sha256)
-        CPU.Secret.mark(key.span.bytes)
-        var key = key
-        for part in parts {
-            key = code.code(for: part, key: key)
-            CPU.Secret.mark(key.span.bytes)
+        var message: [UInt8] = []
+        message.reserveCapacity(64)
+        for part in [scope.moment.date.basic, scope.region, scope.service, "aws4_request"] {
+            message.removeAll(keepingCapacity: true)
+            message.append(contentsOf: part.utf8)
+            key = derived(from: key, for: message)
         }
         return key
+    }
+
+    @inline(never)
+    private static func derived(from key: [UInt8], for message: [UInt8]) -> [UInt8] {
+        CPU.Secret.mark(key.span.bytes)
+        return IETF.RFC.`2104`.HMAC(.sha256).code(for: message, key: key)
     }
 
     public static func code(of text: String, key: [UInt8]) -> String {
