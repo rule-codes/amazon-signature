@@ -32,7 +32,7 @@
                     guard scope.isStorage, scheme.value.lowercased() == "https" else { throw .streamedBody }
                     payload = Amazon.Signature.unsigned
                 } else {
-                    payload = Amazon.Signature.digest(content.map(\.bitPattern))
+                    payload = Amazon.Signature.digest(content.map({ $0.bitPattern }))
                 }
                 for name in ["Authorization", "x-amz-content-sha256", "x-amz-date", "x-amz-security-token", "Host"] {
                     signed.headers.remove(IETF.RFC.`9110`.Field.Name(unchecked: name))

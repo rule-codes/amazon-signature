@@ -43,7 +43,7 @@
             )
             var request = Request(method: method, target: .resource(IETF.RFC.`3986`.URI(unchecked: address)))
             for (name, value) in headers { request.headers.append(field(name, value)) }
-            if let body { request.content = body.utf8.map { Byte($0) } }
+            if let body { request.content = [Byte](utf8: body) }
             _ = try await client.send(request)
             return try #require(await wire.sent.first)
         }
