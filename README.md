@@ -1,5 +1,7 @@
 # amazon-signature
 
+Not affiliated with or endorsed by Amazon.
+
 Amazon's Signature Version 4 for Swift.
 
 Class: standard.
